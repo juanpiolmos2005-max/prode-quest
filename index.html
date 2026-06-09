@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prode · Mundial Quest 2026</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #03080f;
+  --bg2:    #07111e;
+  --card:   #0a1828;
+  --card2:  #0e2038;
+  --accent: #00c8ff;
+  --gold:   #ffd600;
+  --green:  #00e676;
+  --red:    #ff1744;
+  --text:   #ddeeff;
+  --muted:  #4a7a99;
+  --border: rgba(0,200,255,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh}
+
+/* grid bg */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,200,255,.025) 0 1px,transparent 1px 40px),
+             repeating-linear-gradient(90deg,rgba(0,200,255,.025) 0 1px,transparent 1px 40px);}
+
+/* ── SPLASH ── */
+#splash{position:fixed;inset:0;z-index:9999;background:#020508;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;
+  transition:opacity .7s,visibility .7s;}
+#splash.hide{opacity:0;visibility:hidden;}
+.sp-ball{font-size:5rem;animation:spDrop .7s cubic-bezier(.2,.8,.4,1.2) .2s both,spBounce .4s ease 1s both;}
+@keyframes spDrop{from{transform:translateY(-150px) rotate(-180deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes spBounce{0%{transform:none}40%{transform:translateY(-18px)}70%{transform:translateY(4px)}100%{transform:none}}
+.sp-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,9vw,6rem);
+  letter-spacing:6px;color:var(--accent);text-shadow:0 0 60px rgba(0,200,255,.5);
+  animation:spUp .6s ease .8s both;}
+.sp-sub{font-size:.85rem;color:var(--muted);letter-spacing:4px;text-transform:uppercase;
+  animation:spUp .6s ease 1s both;}
+.sp-bar{width:220px;height:2px;background:rgba(0,200,255,.1);border-radius:2px;overflow:hidden;
+  animation:spUp .4s ease 1.2s both;}
+.sp-fill{height:100%;background:linear-gradient(90deg,var(--accent),#0066ff);
+  animation:spFill 4s ease 1.3s both;}
+@keyframes spUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes spFill{from{width:0}to{width:100%}}
+
+/* ── HEADER ── */
+header{position:relative;z-index:1;text-align:center;padding:2rem 1rem 1.5rem;
+  border-bottom:1px solid var(--border);}
+.h-eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.68rem;letter-spacing:3px;
+  text-transform:uppercase;color:var(--accent);background:rgba(0,200,255,.07);
+  border:1px solid var(--border);border-radius:50px;padding:.28rem .9rem;margin-bottom:.75rem;}
+.h-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.2rem,6vw,4.5rem);
+  letter-spacing:4px;line-height:1;}
+.h-title em{color:var(--accent);font-style:normal;}
+.h-sub{font-size:.78rem;color:var(--muted);letter-spacing:2px;margin-top:.4rem;}
+
+/* ── NAV ── */
+nav{position:sticky;top:0;z-index:100;background:rgba(3,8,15,.96);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;overflow-x:auto;}
+nav button{background:none;border:none;color:var(--muted);padding:.9rem 1.1rem;cursor:pointer;
+  font-family:'Outfit',sans-serif;font-size:.78rem;letter-spacing:1px;text-transform:uppercase;
+  font-weight:500;border-bottom:2px solid transparent;white-space:nowrap;
+  transition:color .2s,border-color .2s;}
+nav button.active,nav button:hover{color:var(--accent);border-bottom-color:var(--accent);}
+#btn-admin-nav{margin-left:auto;font-size:.72rem;}
+
+/* ── MAIN ── */
+main{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:2rem 1rem;}
+.tab{display:none}.tab.active{display:block}
+.sec{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:3px;color:var(--accent);
+  margin-bottom:1.25rem;padding-bottom:.5rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:.6rem;}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;}
+.card+.card{margin-top:1rem;}
+
+/* ── STATUS BANNER ── */
+.status-banner{border-radius:10px;padding:.6rem 1rem;font-size:.8rem;font-weight:600;
+  letter-spacing:1px;text-align:center;margin-bottom:1.25rem;}
+.status-open{background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.3);color:var(--green);}
+.status-closed{background:rgba(255,23,68,.1);border:1px solid rgba(255,23,68,.3);color:var(--red);}
+
+/* ── NAME INPUT ── */
+.name-section{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:1.25rem;margin-bottom:1.5rem;}
+.name-section h3{font-family:'Bebas Neue',sans-serif;color:var(--accent);letter-spacing:2px;
+  font-size:1.1rem;margin-bottom:.75rem;}
+.name-row{display:flex;gap:.75rem;flex-wrap:wrap;}
+.name-row input{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);padding:.6rem .9rem;font-family:'Outfit',sans-serif;
+  font-size:.88rem;}
+.name-row input:focus{outline:none;border-color:var(--accent);}
+.name-row input.locked{opacity:.6;pointer-events:none;}
+
+/* ── MATCH CARD ── */
+.match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.85rem;
+  margin-bottom:2rem;}
+.match-card{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:1rem;transition:border-color .2s;}
+.match-card:hover{border-color:rgba(0,200,255,.35);}
+.mc-header{display:flex;justify-content:space-between;align-items:center;
+  font-size:.65rem;color:var(--muted);letter-spacing:1px;margin-bottom:.75rem;}
+.mc-group{color:var(--accent);}
+.mc-teams{display:flex;align-items:center;gap:.5rem;margin-bottom:.85rem;}
+.mc-team{flex:1;}
+.mc-team.right{text-align:right;}
+.mc-flag{font-size:1.5rem;line-height:1;}
+.mc-name{font-weight:700;font-size:.82rem;line-height:1.2;margin:.2rem 0;}
+.mc-players{font-size:.62rem;color:var(--muted);line-height:1.4;}
+.mc-vs{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--muted);
+  min-width:30px;text-align:center;}
+.mc-pick{display:flex;gap:.4rem;}
+.mc-pick button{flex:1;background:rgba(0,200,255,.06);border:1px solid var(--border);
+  color:var(--muted);border-radius:7px;padding:.45rem .3rem;font-size:.72rem;font-weight:600;
+  cursor:pointer;transition:all .18s;font-family:'Outfit',sans-serif;letter-spacing:.5px;}
+.mc-pick button:hover{border-color:var(--accent);color:var(--accent);}
+.mc-pick button.sel-a{background:rgba(0,200,255,.15);border-color:var(--accent);color:var(--accent);}
+.mc-pick button.sel-b{background:rgba(0,200,255,.15);border-color:var(--accent);color:var(--accent);}
+.mc-pick button.sel-e{background:rgba(255,214,0,.1);border-color:var(--gold);color:var(--gold);}
+.mc-pick button.correct{background:rgba(0,230,118,.15);border-color:var(--green);color:var(--green);}
+.mc-pick button.wrong{background:rgba(255,23,68,.1);border-color:rgba(255,23,68,.4);color:var(--red);opacity:.5;}
+.mc-pick button:disabled{cursor:default;}
+
+/* ── JORNADA ── */
+.jornada-title{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--muted);
+  letter-spacing:3px;margin:1.5rem 0 .75rem;display:flex;align-items:center;gap:.6rem;}
+.jornada-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── FINAL PICK (campeón) ── */
+.champion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.6rem;}
+.champ-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:.7rem .5rem;text-align:center;cursor:pointer;transition:all .2s;
+  font-family:'Outfit',sans-serif;}
+.champ-btn:hover{border-color:var(--gold);}
+.champ-btn.selected{background:rgba(255,214,0,.1);border-color:var(--gold);}
+.champ-btn.correct{background:rgba(0,230,118,.15);border-color:var(--green);}
+.champ-btn.wrong{opacity:.4;}
+.champ-flag{font-size:1.6rem;display:block;margin-bottom:.3rem;}
+.champ-name{font-size:.7rem;font-weight:600;color:var(--text);}
+
+/* ── SAVE BTN ── */
+.save-wrap{position:sticky;bottom:1rem;z-index:50;text-align:center;margin-top:1.5rem;}
+.btn-save{background:linear-gradient(135deg,#0066ff,var(--accent));color:#000;border:none;
+  border-radius:50px;padding:.8rem 2.5rem;font-weight:800;font-family:'Outfit',sans-serif;
+  font-size:.9rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;
+  box-shadow:0 4px 30px rgba(0,200,255,.3);transition:opacity .2s,transform .1s;}
+.btn-save:hover{opacity:.9;transform:translateY(-1px);}
+.btn-save:disabled{opacity:.4;cursor:default;transform:none;}
+
+/* ── RANKING ── */
+.rank-table{width:100%;border-collapse:collapse;}
+.rank-table th{padding:.6rem .85rem;font-size:.62rem;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);text-align:left;background:rgba(0,200,255,.04);}
+.rank-table th:not(:nth-child(2)){text-align:center;}
+.rank-table td{padding:.75rem .85rem;border-bottom:1px solid rgba(0,200,255,.05);font-size:.84rem;}
+.rank-table tr:hover td{background:rgba(0,200,255,.03);}
+.rank-table tr.me td{background:rgba(0,200,255,.06);}
+.rank-num{text-align:center;color:var(--muted);font-size:.8rem;}
+.rank-pts{text-align:center;font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--accent);letter-spacing:1px;}
+.rank-bonus{text-align:center;font-size:.75rem;color:var(--gold);}
+.rank-pct{text-align:center;font-size:.78rem;color:var(--muted);}
+.medal{font-size:1rem;}
+.you-badge{font-size:.6rem;background:rgba(0,200,255,.15);color:var(--accent);
+  border-radius:4px;padding:.1rem .35rem;margin-left:.4rem;letter-spacing:.5px;}
+
+/* ── ADMIN ── */
+.admin-form{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:1.25rem;margin-bottom:1rem;}
+.admin-form h3{font-family:'Bebas Neue',sans-serif;color:var(--accent);letter-spacing:2px;
+  font-size:1.1rem;margin-bottom:1rem;}
+.form-row{margin-bottom:.75rem;}
+.form-row label{display:block;font-size:.68rem;color:var(--muted);letter-spacing:1px;
+  text-transform:uppercase;margin-bottom:.3rem;}
+.form-row select,.form-row input{width:100%;background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);padding:.6rem .9rem;font-family:'Outfit',sans-serif;font-size:.85rem;}
+.form-row select:focus,.form-row input:focus{outline:none;border-color:var(--accent);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+.btn-primary{background:linear-gradient(135deg,#0055cc,var(--accent));color:#000;border:none;
+  border-radius:8px;padding:.65rem 1.5rem;font-weight:700;font-family:'Outfit',sans-serif;
+  font-size:.82rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;
+  margin-top:.5rem;transition:opacity .2s;}
+.btn-primary:hover{opacity:.9;}
+.btn-danger{background:rgba(255,23,68,.12);color:var(--red);border:1px solid rgba(255,23,68,.3);
+  border-radius:8px;padding:.65rem 1.5rem;font-weight:700;font-family:'Outfit',sans-serif;
+  font-size:.82rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-top:.5rem;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg2);border-radius:10px;padding:.75rem 1rem;margin-bottom:.6rem;}
+.toggle-row span{font-size:.82rem;font-weight:500;}
+.toggle{position:relative;width:44px;height:24px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:rgba(255,255,255,.1);
+  border-radius:12px;cursor:pointer;transition:.3s;}
+.toggle-slider::before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;
+  background:#fff;border-radius:50%;transition:.3s;}
+.toggle input:checked + .toggle-slider{background:var(--accent);}
+.toggle input:checked + .toggle-slider::before{transform:translateX(20px);}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
+  z-index:2000;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--card);border:1px solid rgba(0,200,255,.4);border-radius:16px;
+  padding:2rem;width:min(380px,95vw);}
+.modal h3{font-family:'Bebas Neue',sans-serif;color:var(--accent);letter-spacing:2px;
+  font-size:1.2rem;margin-bottom:1rem;}
+.modal input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);padding:.65rem .9rem;font-family:'Outfit',sans-serif;font-size:.9rem;
+  margin-bottom:.6rem;}
+.modal input:focus{outline:none;border-color:var(--accent);}
+.modal-actions{display:flex;gap:.6rem;}
+.btn-cancel{background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--muted);
+  border-radius:8px;padding:.65rem 1.2rem;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.82rem;}
+.err-msg{color:#ff6688;font-size:.72rem;margin-bottom:.5rem;display:none;}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--card2);border:1px solid var(--border);border-radius:50px;
+  padding:.6rem 1.5rem;font-size:.82rem;font-weight:600;color:var(--accent);
+  z-index:5000;transition:transform .3s ease;white-space:nowrap;pointer-events:none;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+
+/* ── STATS ROW ── */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.85rem;margin-bottom:2rem;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--accent);letter-spacing:1px;}
+.stat-lbl{font-size:.6rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+
+/* mobile */
+@media(max-width:580px){
+  .form-grid{grid-template-columns:1fr;}
+  .match-grid{grid-template-columns:1fr;}
+  .champion-grid{grid-template-columns:repeat(4,1fr);}
+  nav button{padding:.75rem .7rem;font-size:.7rem;}
+  main{padding:1.25rem .75rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="sp-ball">⚽</div>
+  <div class="sp-title">PRODE <em>QUEST</em></div>
+  <div class="sp-sub">Mundial Quest 2026 · Pronósticos</div>
+  <div class="sp-bar"><div class="sp-fill"></div></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ADMIN MODAL -->
+<div class="modal-overlay" id="admin-modal">
+  <div class="modal">
+    <h3>🔒 Admin</h3>
+    <input type="password" id="admin-pw" placeholder="Contraseña" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="err-msg" id="login-err">❌ Contraseña incorrecta</div>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="doLogin()">Entrar</button>
+      <button class="btn-cancel" onclick="closeModal('admin-modal')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="h-eyebrow">⚽ Mundial Quest 2026</div>
+  <div class="h-title">PRODE <em>QUEST</em></div>
+  <div class="h-sub">Cargá tus pronósticos · 3 pts por acierto · Bonus campeón</div>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('pronosticos')">🎯 Pronósticos</button>
+  <button onclick="showTab('ranking')">🏆 Ranking</button>
+  <button onclick="showTab('admin')" id="tab-admin-btn" class="admin-only" style="display:none">⚙️ Admin</button>
+  <button id="btn-admin-nav" onclick="toggleAdmin()">🔒 Admin</button>
+</nav>
+
+<main>
+
+<!-- ══ PRONÓSTICOS ══ -->
+<div id="tab-pronosticos" class="tab active">
+
+  <div class="name-section">
+    <h3>👤 Tu nombre</h3>
+    <div class="name-row">
+      <input type="text" id="inp-name" placeholder="Ingresá tu nombre completo" maxlength="40">
+      <button class="btn-primary" onclick="setName()" style="margin-top:0">Confirmar</button>
+    </div>
+    <div id="name-status" style="font-size:.75rem;color:var(--muted);margin-top:.5rem;display:none"></div>
+  </div>
+
+  <div id="prode-status-banner" class="status-banner status-open">
+    ✅ Pronósticos ABIERTOS — podés editar tus picks
+  </div>
+
+  <div id="matches-container"></div>
+
+  <div style="margin:2rem 0 1rem">
+    <div class="sec">🏆 ¿Quién gana el Mundial?</div>
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:1rem">Bonus de 5 puntos si acertás el campeón final.</p>
+    <div class="champion-grid" id="champion-grid"></div>
+  </div>
+
+  <div class="save-wrap">
+    <button class="btn-save" id="btn-save" onclick="saveProde()">💾 Guardar mis pronósticos</button>
+  </div>
+</div>
+
+<!-- ══ RANKING ══ -->
+<div id="tab-ranking" class="tab">
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val" id="st-participantes">0</div><div class="stat-lbl">Participantes</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-resueltos">0</div><div class="stat-lbl">Partidos resueltos</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-lider">—</div><div class="stat-lbl">Líder</div></div>
+    <div class="stat-card"><div class="stat-val" id="st-max-pts">0</div><div class="stat-lbl">Máx. puntos</div></div>
+  </div>
+  <div class="sec">🏆 Tabla de Posiciones</div>
+  <div style="overflow-x:auto">
+    <table class="rank-table">
+      <thead><tr>
+        <th>#</th><th>Participante</th><th>Pts</th><th>Bonus</th><th>% acierto</th>
+      </tr></thead>
+      <tbody id="ranking-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div id="tab-admin" class="tab admin-only" style="display:none">
+  <div class="sec">⚙️ Panel Admin</div>
+
+  <div class="admin-form">
+    <h3>🔓 Estado de Pronósticos</h3>
+    <div class="toggle-row">
+      <span>Pronósticos abiertos</span>
+      <label class="toggle">
+        <input type="checkbox" id="toggle-open" onchange="setProdeOpen(this.checked)" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <p style="font-size:.72rem;color:var(--muted)">Cuando cerrás los pronósticos nadie puede editar ni agregar picks.</p>
+  </div>
+
+  <div class="admin-form">
+    <h3>✅ Cargar Resultado de Partido</h3>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Partido</label>
+        <select id="sel-match"></select>
+      </div>
+      <div class="form-row">
+        <label>Resultado</label>
+        <select id="sel-result">
+          <option value="">— Seleccioná —</option>
+          <option value="A">Gana equipo A</option>
+          <option value="E">Empate</option>
+          <option value="B">Gana equipo B</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="saveResult()">💾 Guardar resultado</button>
+  </div>
+
+  <div class="admin-form">
+    <h3>🏆 Campeón real</h3>
+    <div class="form-row">
+      <label>Seleccioná el campeón</label>
+      <select id="sel-champion"></select>
+    </div>
+    <button class="btn-primary" onclick="saveChampion()">💾 Guardar campeón</button>
+  </div>
+
+  <div class="admin-form">
+    <h3>🗑 Eliminar pronóstico</h3>
+    <div class="form-row">
+      <label>Participante</label>
+      <select id="sel-del-user"></select>
+    </div>
+    <button class="btn-danger" onclick="deleteUser()">Eliminar</button>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════
+// FIREBASE
+// ═══════════════════════════════════════════
+firebase.initializeApp({ databaseURL: "https://mundial-quest-default-rtdb.firebaseio.com/" });
+const db = firebase.database();
+
+// ═══════════════════════════════════════════
+// DATA — EQUIPOS & PARTIDOS
+// ═══════════════════════════════════════════
+const TEAMS = [
+  {id:0,  name:"Argentina",    flag:"🇦🇷", players:["Acosta Magali","Tolosa Leslie"]},
+  {id:1,  name:"Brasil",       flag:"🇧🇷", players:["Pasetti Gisela Lorena","Olmos Juan Pedro"]},
+  {id:2,  name:"Francia",      flag:"🇫🇷", players:["Mangos Maximiliano Jorge","Gudiño Hector Yamil"]},
+  {id:3,  name:"Alemania",     flag:"🇩🇪", players:["Palavecino Tiziano","Rodriguez Cecilia Micaela"]},
+  {id:4,  name:"España",       flag:"🇪🇸", players:["Cejas Nahuel","Vera Martina Pilar"]},
+  {id:5,  name:"Italia",       flag:"🇮🇹", players:["Gudiño Ramallo Javier Alejandro","Campos Ecequiel"]},
+  {id:6,  name:"Portugal",     flag:"🇵🇹", players:["Gudiño Micaela","Rodriguez Maria Belen"]},
+  {id:7,  name:"Países Bajos", flag:"🇳🇱", players:["Nieva Nadia Estefania","Illanes Poblet Gabriel"]},
+  {id:8,  name:"Inglaterra",   flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿", players:["Suarez Fulgenzi Zoe Alejandra","Sala Carla Milena"]},
+  {id:9,  name:"Bélgica",      flag:"🇧🇪", players:["Ledesma Milagros Agustina","Vacou Siben Constanza"]},
+  {id:10, name:"Uruguay",      flag:"🇺🇾", players:["Nievas Jimena Del Carmen","Lopez Maximiliano"]},
+  {id:11, name:"Colombia",     flag:"🇨🇴", players:["Calderon Benavidez Tiago","Sperandini Lencina Selene"]},
+  {id:12, name:"México",       flag:"🇲🇽", players:["Caceres Martina","Balazsy Sofia"]},
+  {id:13, name:"Japón",        flag:"🇯🇵", players:["Spertino Exequiel","Reynoso Romina"]},
+  {id:14, name:"Corea del Sur",flag:"🇰🇷", players:["March Lucas Ezequiel","Molina Rocío"]},
+  {id:15, name:"Marruecos",    flag:"🇲🇦", players:["Quevedo Johana Janet","Morales Carolina"]},
+  {id:16, name:"Senegal",      flag:"🇸🇳", players:["Carrizo Rocio Anabel","Borda Malena"]},
+  {id:17, name:"Ghana",        flag:"🇬🇭", players:["Amaya Monasterio Mia","Trosch Valentin"]},
+  {id:18, name:"Australia",    flag:"🇦🇺", players:["Marinelli Marcelo Elias","Olmedo Britos Maria Selene"]},
+  {id:19, name:"Suiza",        flag:"🇨🇭", players:["Gonzalez Montoya Maitena","Bazan Giuliano"]},
+  {id:20, name:"Croacia",      flag:"🇭🇷", players:["Falzetti Candela","Trila Alina"]},
+  {id:21, name:"Dinamarca",    flag:"🇩🇰", players:["Lescano Jaime Maria Eugenia","Gutierrez Selena"]},
+  {id:22, name:"Polonia",      flag:"🇵🇱", players:["Lizarrondo Candela","Xiomara Fava / Martin Codiferro"]},
+  {id:23, name:"Suecia",       flag:"🇸🇪", players:["Maccio Giuliana","Zamudio Marines"]},
+  {id:24, name:"Serbia",       flag:"🇷🇸", players:["Bustos Camaño Juan Ignacio","Araoz Martin"]},
+  {id:25, name:"Ecuador",      flag:"🇪🇨", players:["Flores Ruth Marianela","Buffa Marticorena Raimundo"]},
+  {id:26, name:"Perú",         flag:"🇵🇪", players:["Denami De La Fuente Tiago","Zumaeta Esther"]},
+];
+
+// 9 groups of 3, round-robin (3 matches per group)
+const GROUPS = [
+  {name:"Grupo A", teams:[0,1,2]},
+  {name:"Grupo B", teams:[3,4,5]},
+  {name:"Grupo C", teams:[6,7,8]},
+  {name:"Grupo D", teams:[9,10,11]},
+  {name:"Grupo E", teams:[12,13,14]},
+  {name:"Grupo F", teams:[15,16,17]},
+  {name:"Grupo G", teams:[18,19,20]},
+  {name:"Grupo H", teams:[21,22,23]},
+  {name:"Grupo I", teams:[24,25,26]},
+];
+
+// Build matches: group stage only (KO added as admin adds results)
+const MATCHES = [];
+let mid = 0;
+GROUPS.forEach(g => {
+  const pairs = [[0,1],[0,2],[1,2]];
+  pairs.forEach((pair, ri) => {
+    MATCHES.push({
+      id: mid++,
+      group: g.name,
+      jornada: ri + 1,
+      teamA: g.teams[pair[0]],
+      teamB: g.teams[pair[1]],
+      result: null // null | 'A' | 'E' | 'B'
+    });
+  });
+});
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let prodeState = {
+  open: true,
+  results: {}, // matchId -> 'A'|'E'|'B'
+  champion: null, // team id
+  entries: {}  // userName -> { picks: {matchId: 'A'|'E'|'B'}, champion: teamId }
+};
+
+let myName = localStorage.getItem('prode_name') || '';
+let myPicks = {}; // matchId -> 'A'|'E'|'B'
+let myChampion = null;
+let isAdmin = false;
+
+// ═══════════════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════════════
+const PASS = 'quest2026';
+try {
+  const s = localStorage.getItem('prode_admin');
+  if (s && Date.now() - parseInt(s) < 8*3600*1000) isAdmin = true;
+} catch(e){}
+
+function toggleAdmin() {
+  if (isAdmin) { isAdmin = false; localStorage.removeItem('prode_admin'); updateAdminUI(); }
+  else { document.getElementById('admin-modal').classList.add('open'); document.getElementById('admin-pw').value=''; document.getElementById('login-err').style.display='none'; setTimeout(()=>document.getElementById('admin-pw').focus(),100); }
+}
+function doLogin() {
+  if (document.getElementById('admin-pw').value === PASS) {
+    isAdmin = true; localStorage.setItem('prode_admin', Date.now());
+    closeModal('admin-modal'); updateAdminUI();
+  } else {
+    document.getElementById('login-err').style.display='block';
+    document.getElementById('admin-pw').value=''; document.getElementById('admin-pw').focus();
+  }
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.getElementById('admin-modal').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal('admin-modal'); });
+
+function updateAdminUI() {
+  document.getElementById('btn-admin-nav').textContent = isAdmin ? '🔓 Admin' : '🔒 Admin';
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
+  if (!isAdmin && document.getElementById('tab-admin').classList.contains('active')) showTab('pronosticos');
+  if (isAdmin) populateAdminSelects();
+}
+
+// ═══════════════════════════════════════════
+// FIREBASE SYNC
+// ═══════════════════════════════════════════
+db.ref('prode2026').on('value', snap => {
+  const d = snap.val() || {};
+  prodeState.open = d.open !== undefined ? d.open : true;
+  prodeState.results = d.results || {};
+  prodeState.champion = d.champion !== undefined ? d.champion : null;
+  prodeState.entries = d.entries || {};
+
+  // Restore my picks from Firebase if name is set
+  if (myName && prodeState.entries[safeKey(myName)]) {
+    const entry = prodeState.entries[safeKey(myName)];
+    myPicks = entry.picks || {};
+    myChampion = entry.champion !== undefined ? entry.champion : null;
+  }
+
+  renderAll();
+  updateAdminUI();
+});
+
+function safeKey(name) { return name.trim().replace(/[.#$/[\] ]/g,'_'); }
+
+// ═══════════════════════════════════════════
+// NAME
+// ═══════════════════════════════════════════
+function setName() {
+  const val = document.getElementById('inp-name').value.trim();
+  if (!val || val.length < 2) { showToast('Ingresá tu nombre'); return; }
+  myName = val;
+  localStorage.setItem('prode_name', myName);
+  // Load existing picks for this name
+  const entry = prodeState.entries[safeKey(myName)];
+  if (entry) { myPicks = entry.picks || {}; myChampion = entry.champion !== undefined ? entry.champion : null; }
+  renderMatches();
+  renderChampion();
+  showToast('✅ Nombre guardado: ' + myName);
+  document.getElementById('inp-name').classList.add('locked');
+  const ns = document.getElementById('name-status');
+  ns.textContent = '✅ Jugando como: ' + myName + ' · (recargá para cambiar)';
+  ns.style.display = 'block';
+}
+
+// ═══════════════════════════════════════════
+// RENDER MATCHES
+// ═══════════════════════════════════════════
+function renderMatches() {
+  const container = document.getElementById('matches-container');
+  const isOpen = prodeState.open;
+  const banner = document.getElementById('prode-status-banner');
+  banner.className = 'status-banner ' + (isOpen ? 'status-open' : 'status-closed');
+  banner.textContent = isOpen ? '✅ Pronósticos ABIERTOS — podés editar tus picks' : '🔒 Pronósticos CERRADOS — solo lectura';
+
+  let html = '';
+  for (let j = 1; j <= 3; j++) {
+    const jMatches = MATCHES.filter(m => m.jornada === j);
+    html += `<div class="jornada-title">⚽ Jornada ${j}</div><div class="match-grid">`;
+    jMatches.forEach(m => { html += renderMatchCard(m, isOpen); });
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function renderMatchCard(m, isOpen) {
+  const tA = TEAMS[m.teamA], tB = TEAMS[m.teamB];
+  const pick = myPicks[m.id];
+  const result = prodeState.results[m.id];
+  const resolved = result !== undefined && result !== null;
+
+  function btnClass(opt) {
+    if (!resolved) return pick === opt ? (opt==='E'?'sel-e':'sel-a') : '';
+    if (pick === opt && pick === result) return 'correct';
+    if (pick === opt && pick !== result) return 'wrong';
+    if (opt === result) return 'correct';
+    return '';
+  }
+
+  const disabled = (!isOpen || resolved) ? 'disabled' : '';
+  const pA = tA.players.join('<br>');
+  const pB = tB.players.join('<br>');
+
+  return `<div class="match-card">
+    <div class="mc-header">
+      <span>${m.group}</span>
+      ${resolved ? `<span style="color:var(--green);font-size:.6rem;letter-spacing:1px">✅ RESULTADO: ${result==='A'?tA.name:result==='B'?tB.name:'EMPATE'}</span>` : ''}
+    </div>
+    <div class="mc-teams">
+      <div class="mc-team">
+        <div class="mc-flag">${tA.flag}</div>
+        <div class="mc-name">${tA.name}</div>
+        <div class="mc-players">${pA}</div>
+      </div>
+      <div class="mc-vs">VS</div>
+      <div class="mc-team right">
+        <div class="mc-flag">${tB.flag}</div>
+        <div class="mc-name">${tB.name}</div>
+        <div class="mc-players">${pB}</div>
+      </div>
+    </div>
+    <div class="mc-pick">
+      <button class="${btnClass('A')}" onclick="setPick(${m.id},'A')" ${disabled}>${tA.flag} Gana ${tA.name.split(' ')[0]}</button>
+      <button class="${btnClass('E')}" onclick="setPick(${m.id},'E')" ${disabled}>🤝 Empate</button>
+      <button class="${btnClass('B')}" onclick="setPick(${m.id},'B')" ${disabled}>Gana ${tB.name.split(' ')[0]} ${tB.flag}</button>
+    </div>
+  </div>`;
+}
+
+function setPick(matchId, opt) {
+  if (!myName) { showToast('Primero ingresá tu nombre ↑'); return; }
+  if (!prodeState.open) return;
+  myPicks[matchId] = opt;
+  renderMatches();
+  renderChampion();
+}
+
+// ═══════════════════════════════════════════
+// CHAMPION
+// ═══════════════════════════════════════════
+function renderChampion() {
+  const grid = document.getElementById('champion-grid');
+  const realChamp = prodeState.champion;
+  grid.innerHTML = TEAMS.map(t => {
+    let cls = 'champ-btn';
+    if (myChampion === t.id) {
+      if (realChamp !== null) cls += realChamp === t.id ? ' correct' : ' wrong';
+      else cls += ' selected';
+    } else if (realChamp !== null && realChamp === t.id) {
+      cls += ' correct';
+    }
+    const dis = (!prodeState.open || realChamp !== null) ? 'style="pointer-events:none"' : '';
+    return `<div class="${cls}" onclick="setChampion(${t.id})" ${dis}>
+      <span class="champ-flag">${t.flag}</span>
+      <span class="champ-name">${t.name}</span>
+    </div>`;
+  }).join('');
+}
+
+function setChampion(id) {
+  if (!myName) { showToast('Primero ingresá tu nombre ↑'); return; }
+  if (!prodeState.open) return;
+  myChampion = myChampion === id ? null : id;
+  renderChampion();
+}
+
+// ═══════════════════════════════════════════
+// SAVE PRODE
+// ═══════════════════════════════════════════
+function saveProde() {
+  if (!myName) { showToast('Primero ingresá tu nombre ↑'); return; }
+  if (!prodeState.open) { showToast('Los pronósticos están cerrados'); return; }
+  const key = safeKey(myName);
+  db.ref('prode2026/entries/' + key).set({
+    name: myName,
+    picks: myPicks,
+    champion: myChampion,
+    ts: Date.now()
+  });
+  showToast('✅ Pronósticos guardados');
+}
+
+// ═══════════════════════════════════════════
+// RANKING
+// ═══════════════════════════════════════════
+function calcPoints(entry) {
+  let pts = 0, correct = 0, total = 0;
+  const picks = entry.picks || {};
+  Object.entries(prodeState.results).forEach(([mid, result]) => {
+    if (result === null || result === undefined) return;
+    total++;
+    if (picks[mid] === result) { pts += 3; correct++; }
+  });
+  // Champion bonus
+  let bonus = 0;
+  if (prodeState.champion !== null && entry.champion === prodeState.champion) bonus = 5;
+  return { pts: pts + bonus, correct, total, bonus };
+}
+
+function renderRanking() {
+  const entries = Object.values(prodeState.entries);
+  const resolved = Object.values(prodeState.results).filter(r => r !== null).length;
+  const myKey = myName ? safeKey(myName) : null;
+
+  const scored = entries.map(e => ({ ...e, ...calcPoints(e) }))
+    .sort((a,b) => b.pts - a.pts || b.correct - a.correct);
+
+  document.getElementById('st-participantes').textContent = entries.length;
+  document.getElementById('st-resueltos').textContent = resolved;
+  document.getElementById('st-lider').textContent = scored[0] ? scored[0].name.split(' ')[0] : '—';
+  document.getElementById('st-max-pts').textContent = scored[0] ? scored[0].pts : 0;
+
+  const body = document.getElementById('ranking-body');
+  if (!scored.length) {
+    body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:2rem">Nadie cargó pronósticos todavía</td></tr>';
+    return;
+  }
+
+  body.innerHTML = scored.map((e, i) => {
+    const rank = i + 1;
+    const medal = rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'';
+    const isMe = myKey && safeKey(e.name) === myKey;
+    const pct = e.total ? Math.round(e.correct/e.total*100) : 0;
+    return `<tr class="${isMe?'me':''}">
+      <td class="rank-num">${medal||rank}</td>
+      <td>${e.name}${isMe?'<span class="you-badge">YO</span>':''}</td>
+      <td class="rank-pts">${e.pts}</td>
+      <td class="rank-bonus">${e.bonus ? '+'+e.bonus+' 🏆' : '—'}</td>
+      <td class="rank-pct">${e.total ? pct+'%' : '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// ADMIN ACTIONS
+// ═══════════════════════════════════════════
+function setProdeOpen(val) {
+  db.ref('prode2026/open').set(val);
+  showToast(val ? '✅ Pronósticos abiertos' : '🔒 Pronósticos cerrados');
+}
+
+function populateAdminSelects() {
+  const sel = document.getElementById('sel-match');
+  const selChamp = document.getElementById('sel-champion');
+  const selDel = document.getElementById('sel-del-user');
+
+  // Matches
+  sel.innerHTML = '<option value="">— Seleccioná partido —</option>';
+  MATCHES.forEach(m => {
+    const tA = TEAMS[m.teamA], tB = TEAMS[m.teamB];
+    const result = prodeState.results[m.id];
+    const label = `${tA.flag} ${tA.name} vs ${tB.name} ${tB.flag}${result?' ✅':''}`;
+    sel.innerHTML += `<option value="${m.id}">${label}</option>`;
+  });
+
+  // Show current result when match selected
+  sel.onchange = () => {
+    const m = MATCHES.find(x => x.id === parseInt(sel.value));
+    if (!m) return;
+    const r = prodeState.results[m.id];
+    document.getElementById('sel-result').value = r || '';
+  };
+
+  // Champion
+  selChamp.innerHTML = '<option value="">— Sin campeón —</option>';
+  TEAMS.forEach(t => {
+    selChamp.innerHTML += `<option value="${t.id}">${t.flag} ${t.name}</option>`;
+  });
+  if (prodeState.champion !== null) selChamp.value = prodeState.champion;
+
+  // Delete users
+  selDel.innerHTML = '<option value="">— Seleccioná —</option>';
+  Object.values(prodeState.entries).forEach(e => {
+    selDel.innerHTML += `<option value="${safeKey(e.name)}">${e.name}</option>`;
+  });
+}
+
+function saveResult() {
+  const mid = parseInt(document.getElementById('sel-match').value);
+  const result = document.getElementById('sel-result').value;
+  if (isNaN(mid) || !result) { showToast('Seleccioná partido y resultado'); return; }
+  db.ref('prode2026/results/' + mid).set(result);
+  showToast('✅ Resultado guardado');
+}
+
+function saveChampion() {
+  const val = document.getElementById('sel-champion').value;
+  const id = val === '' ? null : parseInt(val);
+  db.ref('prode2026/champion').set(id);
+  showToast('✅ Campeón guardado');
+}
+
+function deleteUser() {
+  const key = document.getElementById('sel-del-user').value;
+  if (!key) { showToast('Seleccioná un participante'); return; }
+  if (!confirm('¿Eliminar este pronóstico?')) return;
+  db.ref('prode2026/entries/' + key).remove();
+  showToast('🗑 Eliminado');
+}
+
+// ═══════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const idx = ['pronosticos','ranking','admin'].indexOf(name);
+  document.querySelectorAll('nav button')[idx]?.classList.add('active');
+  if (name === 'ranking') renderRanking();
+  if (name === 'admin') populateAdminSelects();
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════
+function renderAll() {
+  renderMatches();
+  renderChampion();
+  renderRanking();
+  // Sync admin toggle
+  if (isAdmin) {
+    document.getElementById('toggle-open').checked = prodeState.open;
+    populateAdminSelects();
+  }
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+// Splash
+setTimeout(() => {
+  const s = document.getElementById('splash');
+  s.classList.add('hide');
+  setTimeout(() => s.remove(), 800);
+}, 3500);
+
+// Restore name
+if (myName) {
+  document.getElementById('inp-name').value = myName;
+  document.getElementById('inp-name').classList.add('locked');
+  const ns = document.getElementById('name-status');
+  ns.textContent = '✅ Jugando como: ' + myName + ' · (recargá para cambiar)';
+  ns.style.display = 'block';
+}
+
+updateAdminUI();
+</script>
+</body>
+</html>
